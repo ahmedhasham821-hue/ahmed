@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>📝 Notes Vault</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  font-family:Cairo;
+  background:linear-gradient(180deg,#f8fafc,#e0e7ff);
+  min-height:100vh;
+  padding:40px;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:30px;
+  font-size:2.3rem;
+}
+
+.app{
+  max-width:480px;
+  margin:auto;
+  background:#fff;
+  padding:25px;
+  border-radius:18px;
+  box-shadow:0 20px 40px rgba(0,0,0,.12);
+}
+
+input,textarea,button{
+  width:100%;
+  padding:12px;
+  margin-bottom:12px;
+  border-radius:10px;
+  border:1px solid #e5e7eb;
+  font-family:Cairo;
+}
+
+textarea{resize:none;height:90px}
+
+button{
+  background:#4f46e5;
+  color:#fff;
+  font-weight:600;
+  border:none;
+  cursor:pointer;
+  transition:.25s;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 10px 25px rgba(79,70,229,.4);
+}
+
+.note{
+  background:#eef2ff;
+  padding:15px;
+  border-radius:14px;
+  margin-top:15px;
+}
+
+.note h3{
+  margin-bottom:6px;
+}
+
+.actions{
+  margin-top:10px;
+}
+
+.actions button{
+  width:auto;
+  padding:6px 10px;
+  font-size:13px;
+  margin-left:6px;
+}
+
+.edit{background:#f59e0b;color:#000}
+.delete{background:#ef4444;color:#fff}
+</style>
+</head>
+
+<body>
+
+<h1>📝 Notes Vault</h1>
+
+<div class="app">
+  <input id="title" placeholder="عنوان الملاحظة">
+  <textarea id="content" placeholder="اكتب ملاحظتك..."></textarea>
+  <button onclick="addNote()">إضافة</button>
+
+  <div id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const sb = supabase.createClient(
+  "https://qgyllwknnadbryymbujl.supabase.co",
+  "sb_publishable_I-Z2V7x7682VogZjyPALPw_E34RNCZz"
+);
+
+const list = document.getElementById('list');
+
+async function load(){
+  const {data} = await sb.from('notes').select('*').order('id',{ascending:false});
+  list.innerHTML='';
+  data.forEach(n=>{
+    list.innerHTML += `
+      <div class="note">
+        <h3>${n.title}</h3>
+        <p>${n.content||''}</p>
+        <div class="actions">
+          <button class="edit" onclick="editNote(${n.id},'${n.title}','${n.content||''}')">✏️</button>
+          <button class="delete" onclick="removeNote(${n.id})">🗑</button>
+        </div>
+      </div>
+    `;
+  })
+}
+
+async function addNote(){
+  if(!title.value) return;
+  await sb.from('notes').insert({
+    title:title.value,
+    content:content.value
+  });
+  title.value='';
+  content.value='';
+  load();
+}
+
+async function removeNote(id){
+  await sb.from('notes').delete().eq('id',id);
+  load();
+}
+
+async function editNote(id,t,c){
+  const nt = prompt('العنوان',t);
+  const nc = prompt('المحتوى',c);
+  if(!nt) return;
+
+  await sb.from('notes').update({
+    title:nt,
+    content:nc
+  }).eq('id',id);
+  load();
+}
+
+load();
+</script>
+
+</body>
+</html>
